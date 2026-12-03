@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../src/core.js", import.meta.url), "utf8");
 const panelSource = await readFile(new URL("../src/panel.jsx", import.meta.url), "utf8");
+const installSource = await readFile(new URL("../Install.ps1", import.meta.url), "utf8");
 const context = { isFinite, Object, Math, String };
 vm.runInNewContext(source, context);
 const C = context.VCABCore;
@@ -69,4 +70,19 @@ test("asset controls default beside the project and support a persistent custom 
   assert.match(panelSource, /"Open Assets Folder"/);
   assert.match(panelSource, /"Choose Assets Folder"/);
   assert.match(panelSource, /"BUILT BY VAULTR"/);
+});
+
+test("RPC authenticates before sending VectorCraft commands", () => {
+  assert.match(panelSource, /method: "auth"/);
+  assert.match(panelSource, /VECTORCRAFT_CONTROL_TOKEN/);
+  assert.match(panelSource, /VECTORCRAFT_CONTROL_TOKEN_FILE/);
+  assert.ok(panelSource.indexOf("authenticate(socket);") < panelSource.indexOf("id = ++serial;"));
+});
+
+test("installer creates or reuses a VectorCraft control token", () => {
+  assert.match(installSource, /RandomNumberGenerator/);
+  assert.match(installSource, /VECTORCRAFT_CONTROL_TOKEN/);
+  assert.match(installSource, /VECTORCRAFT_CONTROL_TOKEN_FILE/);
+  assert.match(installSource, /VaultrEnvironmentBroadcast/);
+  assert.doesNotMatch(installSource, /Write-Output\s+\$token\b/);
 });

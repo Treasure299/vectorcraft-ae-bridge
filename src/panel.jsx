@@ -2,8 +2,9 @@
 (function vectorCraftBridge(thisObj) {
     var C = VCABCore;
     var SECTION = "VectorCraft Bridge";
-    var VERSION = "0.3.1";
+    var VERSION = "0.3.2";
     var serial = 0;
+    var tokenCache = null;
 
     function setting(name, fallback) {
         try { if (app.settings.haveSetting(SECTION, name)) return app.settings.getSetting(SECTION, name); } catch (ignore) {}
@@ -16,12 +17,38 @@
         if (!(c instanceof CompItem)) fail("Open an After Effects composition, or click New Comp.");
         return c;
     }
+    function controlToken() {
+        var token = "", tokenFilePath = "", tokenFile;
+        if (tokenCache !== null) return tokenCache;
+        try { token = $.getenv("VECTORCRAFT_CONTROL_TOKEN") || ""; } catch (ignore1) {}
+        if (!token) {
+            try { tokenFilePath = $.getenv("VECTORCRAFT_CONTROL_TOKEN_FILE") || ""; } catch (ignore2) {}
+            if (tokenFilePath) {
+                tokenFile = new File(tokenFilePath);
+                if (!tokenFile.exists || !tokenFile.open("r")) fail("VectorCraft control-token file could not be read. Re-run Install.ps1.");
+                try { token = tokenFile.read(); } finally { tokenFile.close(); }
+            }
+        }
+        token = String(token || "").replace(/^\s+|\s+$/g, "");
+        if (token.length < 16) fail("VectorCraft authentication is not configured. Re-run Install.ps1, then restart VectorCraft and After Effects.");
+        tokenCache = token;
+        return tokenCache;
+    }
+    function authenticate(socket) {
+        var request = JSON.stringify({ id: "auth", method: "auth", params: { token: controlToken() } }).replace(/[\r\n]+/g, ""), line, reply;
+        if (!socket.writeln(request)) fail("Could not authenticate with VectorCraft.");
+        line = socket.readln();
+        if (!line) fail("VectorCraft did not answer the authentication request.");
+        reply = JSON.parse(line);
+        if (!reply.ok) fail("VectorCraft authentication failed. Re-run Install.ps1, then restart VectorCraft and After Effects.");
+    }
     function rpc(port, command, params) {
         var socket, id, request, line, reply, attempts, matched;
         try { socket = new Socket(); } catch (e) { fail("Enable Preferences > Scripting & Expressions > Allow Scripts to Write Files and Access Network."); }
         socket.timeout = 60;
         try {
             if (!socket.open("127.0.0.1:" + port, "UTF-8")) fail("VectorCraft is offline. Restart it after installing the bridge, then try Connect.");
+            authenticate(socket);
             id = ++serial;
             // VectorCraft's control protocol requires exactly one JSON object per
             // physical line. Some AE ExtendScript builds serialize an empty object
