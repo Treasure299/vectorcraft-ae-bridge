@@ -76,6 +76,7 @@ test("RPC authenticates before sending VectorCraft commands", () => {
   assert.match(panelSource, /method: "auth"/);
   assert.match(panelSource, /VECTORCRAFT_CONTROL_TOKEN/);
   assert.match(panelSource, /VECTORCRAFT_CONTROL_TOKEN_FILE/);
+  assert.match(panelSource, /Folder\.userData\.fsName \+ "\/VAULTR\/VectorCraft Bridge\/control\.token"/);
   assert.ok(panelSource.indexOf("authenticate(socket);") < panelSource.indexOf("id = ++serial;"));
 });
 
@@ -84,5 +85,7 @@ test("installer creates or reuses a VectorCraft control token", () => {
   assert.match(installSource, /VECTORCRAFT_CONTROL_TOKEN/);
   assert.match(installSource, /VECTORCRAFT_CONTROL_TOKEN_FILE/);
   assert.match(installSource, /VaultrEnvironmentBroadcast/);
+  assert.match(installSource, /VAULTR\\VectorCraft Bridge/);
+  assert.match(installSource, /Set-Acl/);
   assert.doesNotMatch(installSource, /Write-Output\s+\$token\b/);
 });

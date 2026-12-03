@@ -2,7 +2,7 @@
 (function vectorCraftBridge(thisObj) {
     var C = VCABCore;
     var SECTION = "VectorCraft Bridge";
-    var VERSION = "0.3.2";
+    var VERSION = "0.3.3";
     var serial = 0;
     var tokenCache = null;
 
@@ -18,7 +18,7 @@
         return c;
     }
     function controlToken() {
-        var token = "", tokenFilePath = "", tokenFile;
+        var token = "", tokenFilePath = "", tokenFile, bridgeTokenFile;
         if (tokenCache !== null) return tokenCache;
         try { token = $.getenv("VECTORCRAFT_CONTROL_TOKEN") || ""; } catch (ignore1) {}
         if (!token) {
@@ -29,8 +29,14 @@
                 try { token = tokenFile.read(); } finally { tokenFile.close(); }
             }
         }
+        if (!token) {
+            bridgeTokenFile = new File(Folder.userData.fsName + "/VAULTR/VectorCraft Bridge/control.token");
+            if (bridgeTokenFile.exists && bridgeTokenFile.open("r")) {
+                try { token = bridgeTokenFile.read(); } finally { bridgeTokenFile.close(); }
+            }
+        }
         token = String(token || "").replace(/^\s+|\s+$/g, "");
-        if (token.length < 16) fail("VectorCraft authentication is not configured. Re-run Install.ps1, then restart VectorCraft and After Effects.");
+        if (token.length < 16) fail("VectorCraft authentication is not configured. Re-run Install.ps1, then reopen this panel.");
         tokenCache = token;
         return tokenCache;
     }

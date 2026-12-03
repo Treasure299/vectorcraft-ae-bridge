@@ -29,7 +29,7 @@ Gradients, patterns, images, clipping masks, live effects, and advanced text run
 5. In After Effects, enable **Preferences > Scripting & Expressions > Allow Scripts to Write Files and Access Network**.
 6. Open **Window > VectorCraft Bridge.jsx**.
 
-Current VectorCraft releases authenticate every localhost control connection. The installer creates or reuses a private 256-bit `VECTORCRAFT_CONTROL_TOKEN`; restart both applications after installation so VectorCraft and the AE panel receive the same token. An existing `VECTORCRAFT_CONTROL_TOKEN_FILE` is respected instead.
+Current VectorCraft releases authenticate every localhost control connection. The installer creates or reuses a private 256-bit `VECTORCRAFT_CONTROL_TOKEN`; restart VectorCraft after installation so it receives the token. Because After Effects may not inherit newly added Windows environment variables, the installer also stores the matching token in `%APPDATA%\VAULTR\VectorCraft Bridge\control.token`, with a user-only ACL, for the panel to read directly. An existing `VECTORCRAFT_CONTROL_TOKEN_FILE` is respected.
 
 Select artwork in VectorCraft, open an AE composition, and click **Push Selection**. **New Comp** creates a composition matching the selected artwork's artboard.
 

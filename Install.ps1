@@ -14,6 +14,8 @@ $tokenFile = [Environment]::GetEnvironmentVariable('VECTORCRAFT_CONTROL_TOKEN_FI
 $token = [Environment]::GetEnvironmentVariable('VECTORCRAFT_CONTROL_TOKEN', 'User')
 if (-not [string]::IsNullOrWhiteSpace($tokenFile)) {
     if (-not (Test-Path -LiteralPath $tokenFile)) { throw "VECTORCRAFT_CONTROL_TOKEN_FILE does not exist: $tokenFile" }
+    $token = (Get-Content -LiteralPath $tokenFile -Raw).Trim()
+    if ($token.Length -lt 16) { throw "VECTORCRAFT_CONTROL_TOKEN_FILE does not contain a valid token: $tokenFile" }
     $env:VECTORCRAFT_CONTROL_TOKEN_FILE = $tokenFile
     $authMessage = 'Using the existing VectorCraft control-token file.'
 } else {
@@ -28,6 +30,20 @@ if (-not [string]::IsNullOrWhiteSpace($tokenFile)) {
         $authMessage = 'Reusing the existing VectorCraft control token for this user.'
     }
     $env:VECTORCRAFT_CONTROL_TOKEN = $token
+}
+$bridgeAuthFolder = Join-Path $env:APPDATA 'VAULTR\VectorCraft Bridge'
+$bridgeTokenFile = Join-Path $bridgeAuthFolder 'control.token'
+if (-not (Test-Path -LiteralPath $bridgeAuthFolder)) { New-Item -ItemType Directory -Path $bridgeAuthFolder -Force | Out-Null }
+[IO.File]::WriteAllText($bridgeTokenFile, $token, [Text.UTF8Encoding]::new($false))
+try {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $acl = [Security.AccessControl.FileSecurity]::new()
+    $acl.SetOwner($identity)
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($identity, [Security.AccessControl.FileSystemRights]::Read -bor [Security.AccessControl.FileSystemRights]::Write, [Security.AccessControl.AccessControlType]::Allow))
+    Set-Acl -LiteralPath $bridgeTokenFile -AclObject $acl
+} catch {
+    Write-Warning 'The bridge token file was created, but its Windows ACL could not be tightened.'
 }
 $currentPort = [Environment]::GetEnvironmentVariable('VECTORCRAFT_CONTROL_PORT', 'User')
 if ($currentPort -ne [string]$VectorCraftPort) {
@@ -49,4 +65,5 @@ $broadcastResult = [UIntPtr]::Zero
 Write-Output "Installed panel: $target"
 Write-Output "Set VECTORCRAFT_CONTROL_PORT=$VectorCraftPort for your user account."
 Write-Output $authMessage
+Write-Output 'Stored the matching token in the private VAULTR bridge settings folder for After Effects.'
 Write-Output 'Restart VectorCraft and After Effects, then open Window > VectorCraft Bridge.jsx.'
